@@ -1,0 +1,143 @@
+<div class="dir-page">
+  <div class="dir-title">Справочник погрузчиков</div>
+
+  <div class="dir-toolbar">
+    <label class="dir-field">
+      <div class="dir-field__label">Номер погрузчика</div>
+      <input
+        class="dir-input"
+        type="text"
+        [(ngModel)]="searchNumber"
+        (keyup.enter)="onSearch()">
+    </label>
+
+    <button class="btn btn--red" type="button" (click)="onSearch()">Искать</button>
+    <button class="btn btn--link" type="button" (click)="resetFilter()">Сбросить фильтр</button>
+  </div>
+
+  <div class="dir-split">
+    <section class="card">
+      <div class="card__toolbar">
+        <button class="btn btn--red" type="button" (click)="addForklift()">Добавить</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th class="col-code">Код записи</th>
+              <th>Марка</th>
+              <th>Номер</th>
+              <th class="col-cap">Грузоподъемность</th>
+              <th class="col-active">Активен</th>
+              <th class="col-dt">Время и Дата</th>
+              <th class="col-user">Пользователь</th>
+              <th class="col-actions">Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let row of forklifts; trackBy: trackById"
+              (click)="selectForklift(row)"
+              [class.row--selected]="row.id === selectedForkliftId">
+              <td class="col-code">{{ row.id }}</td>
+              <td>
+                <input *ngIf="isRowEditing(row)" class="grid__input" [(ngModel)]="editModel.brand">
+                <span *ngIf="!isRowEditing(row)">{{ row.brand }}</span>
+              </td>
+              <td>
+                <input *ngIf="isRowEditing(row)" class="grid__input" [(ngModel)]="editModel.number">
+                <span *ngIf="!isRowEditing(row)">{{ row.number }}</span>
+              </td>
+              <td class="col-cap">
+                <input *ngIf="isRowEditing(row)" class="grid__input" type="number" step="0.001" [(ngModel)]="editModel.capacity">
+                <span *ngIf="!isRowEditing(row)">{{ row.capacity }}</span>
+              </td>
+              <td class="col-active">
+                <input type="checkbox" [checked]="isRowEditing(row) ? editModel.isActive : row.isActive" (change)="onActiveToggle(row, $event)" [disabled]="!isRowEditing(row)">
+              </td>
+              <td class="col-dt">{{ row.modifiedDate || '—' }}</td>
+              <td class="col-user">{{ row.modifiedUser || '—' }}</td>
+              <td class="col-actions">
+                <ng-container *ngIf="!isRowEditing(row); else editActions">
+                  <button class="icon-btn" type="button" (click)="$event.stopPropagation(); beginEdit(row)">
+                    <span class="material-icons">edit</span>
+                  </button>
+                  <button class="icon-btn" type="button" (click)="$event.stopPropagation(); selectForklift(row); deleteSelectedForklift();">
+                    <span class="material-icons">close</span>
+                  </button>
+                </ng-container>
+
+                <ng-template #editActions>
+                  <button class="icon-btn" type="button" (click)="$event.stopPropagation(); confirmEdit()">
+                    <span class="material-icons">check</span>
+                  </button>
+                  <button class="icon-btn" type="button" (click)="$event.stopPropagation(); cancelEdit()">
+                    <span class="material-icons">close</span>
+                  </button>
+                </ng-template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="empty" *ngIf="forklifts.length === 0">Нет записей.</div>
+      </div>
+    </section>
+
+    <div class="split-divider" aria-hidden="true"></div>
+
+    <section class="card">
+      <div class="card__head">
+        <div class="card__title">Простои по погрузчику</div>
+        <div class="card__head-right">{{ selectedForklift?.number || '—' }}</div>
+      </div>
+
+      <div class="card__toolbar">
+        <button class="btn btn--red" type="button" (click)="addDowntime()" [disabled]="!selectedForklift">Добавить</button>
+        <button class="btn" type="button" (click)="editSelectedDowntime()" [disabled]="!selectedForklift || !selectedDowntimeId">Изменить</button>
+        <button class="btn" type="button" (click)="deleteSelectedDowntime()" [disabled]="!selectedForklift || !selectedDowntimeId">Удалить</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th class="col-code">Код записи</th>
+              <th>Начало</th>
+              <th>Окончание</th>
+              <th class="col-time">Время</th>
+              <th>Причина</th>
+              <th class="col-actions">Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let d of selectedDowntimes; trackBy: trackById"
+              (click)="selectDowntime(d)"
+              [class.row--selected]="d.id === selectedDowntimeId">
+              <td class="col-code">{{ d.id }}</td>
+              <td>{{ d.startDate }}</td>
+              <td>{{ d.endDate || '—' }}</td>
+              <td class="col-time">{{ d.downtimeDuration || '—' }}</td>
+              <td class="downtimes__desc">{{ d.description }}</td>
+              <td class="col-actions">
+                <button class="icon-btn" type="button" (click)="$event.stopPropagation(); selectDowntime(d); editSelectedDowntime();" [disabled]="!selectedForklift">
+                  <span class="material-icons">edit</span>
+                </button>
+                <button class="icon-btn" type="button" (click)="$event.stopPropagation(); selectDowntime(d); deleteSelectedDowntime();" [disabled]="!selectedForklift">
+                  <span class="material-icons">close</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="empty" *ngIf="selectedForklift && selectedDowntimes.length === 0">
+          Для выбранного погрузчика простои отсутствуют.
+        </div>
+        <div class="empty" *ngIf="!selectedForklift">Выберите погрузчик слева.</div>
+      </div>
+    </section>
+  </div>
+</div>
