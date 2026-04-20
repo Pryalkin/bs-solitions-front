@@ -103,8 +103,16 @@ export class ForkliftListComponent implements OnInit {
 
   addForklift(): void {
     if (this.editRowKey !== null) this.cancelEdit();
+
+    // добавляем временную строку в таблицу для ввода (как в ТЗ)
+    const draft: Forklift = { brand: '', number: '', capacity: 0, isActive: true };
+    this.forklifts = [draft, ...this.forklifts];
+
     this.editRowKey = 'new';
-    this.editModel = { brand: '', number: '', capacity: 0, isActive: true };
+    this.editModel = { ...draft };
+    this.selectedForkliftId = null;
+    this.selectedDowntimeId = null;
+    this.downtimes = [];
   }
 
   beginEdit(row: Forklift): void {
@@ -161,6 +169,15 @@ export class ForkliftListComponent implements OnInit {
 
   cancelEdit(showConfirm = true): void {
     if (showConfirm && !confirm('Не сохранять внесенные изменения? Вы уверены?')) return;
+
+    // если отменяем "новую" строку — удаляем её из таблицы
+    if (this.editRowKey === 'new') {
+      const first = this.forklifts[0];
+      if (first && !first.id) {
+        this.forklifts = this.forklifts.slice(1);
+      }
+    }
+
     this.editRowKey = null;
     this.editModel = { brand: '', number: '', capacity: 0, isActive: true };
   }
